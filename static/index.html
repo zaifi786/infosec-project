@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <title>Anonymous Campus Feedback · Blind Signatures</title>
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/ui.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div>
+        <h1>Anonymous Campus Feedback</h1>
+        <p class="tagline">Verified students. Unlinkable answers.</p>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Sections" data-tour="tabs">
+      <button class="tab" role="tab" id="tab-submit" aria-controls="panel-submit" aria-selected="true" data-tab="submit">Give feedback</button>
+      <button class="tab" role="tab" id="tab-board" aria-controls="panel-board" aria-selected="false" data-tab="board" tabindex="-1">Bulletin board</button>
+      <button class="tab" role="tab" id="tab-dean" aria-controls="panel-dean" aria-selected="false" data-tab="dean" tabindex="-1">Dean console</button>
+    </nav>
+    <button id="tour-btn" class="btn ghost" type="button">Take the tour</button>
+  </header>
+
+  <main id="main">
+    <div id="banner" class="banner" role="status" aria-live="polite" hidden></div>
+
+    <div class="survey-bar">
+      <label for="survey-select">Survey</label>
+      <select id="survey-select"></select>
+    </div>
+
+    <!-- ===================================================== GIVE FEEDBACK -->
+    <section id="panel-submit" class="panel" role="tabpanel" aria-labelledby="tab-submit">
+      <div class="layout">
+        <div class="stack">
+
+          <div class="card" id="key-card" data-tour="key">
+            <h2>1 · The dean's public key</h2>
+            <p class="muted">
+              Your browser checks every key it receives. Everyone in this survey must see the
+              <abbr class="tip" tabindex="0" data-tip="A short SHA-256 hash of the key. If two people see different fingerprints, the dean may be handing out different keys to tell people apart.">fingerprint</abbr>
+              below.
+            </p>
+            <div class="fp-row">
+              <code id="key-fp" class="fingerprint">loading…</code>
+              <span id="key-bits" class="badge"></span>
+            </div>
+            <p id="key-note" class="note" hidden></p>
+            <button id="trust-key" class="btn small" type="button" hidden>I checked it, trust this key</button>
+          </div>
+
+          <div class="card warn" id="resume-card" hidden>
+            <h2>Unfinished submission found</h2>
+            <p class="muted">This device started a submission that was not completed:</p>
+            <blockquote id="resume-text" class="quote"></blockquote>
+            <p id="resume-detail" class="muted"></p>
+            <div class="btn-row">
+              <button id="resume-btn" class="btn primary" type="button">Resume</button>
+              <button id="discard-btn" class="btn ghost" type="button">Discard</button>
+            </div>
+          </div>
+
+          <div id="step-area" data-tour="steps">
+            <ol class="stepper" id="stepper" aria-label="Progress">
+              <li data-step="1"><span class="dot">1</span>Sign in</li>
+              <li data-step="2"><span class="dot">2</span>Write</li>
+              <li data-step="3"><span class="dot">3</span>Blind &amp; sign</li>
+              <li data-step="4"><span class="dot">4</span>Submit anonymously</li>
+            </ol>
+
+            <form id="login-form" class="card" autocomplete="off">
+              <h2>2 · Sign in <span class="where where-dean">identified</span></h2>
+              <p class="muted">Only this step knows who you are. It proves you are an eligible student so the dean will sign.</p>
+              <label for="student-id">Student ID</label>
+              <input id="student-id" name="student_id" type="text" required maxlength="64" autocomplete="username">
+              <label for="password">Password</label>
+              <input id="password" name="password" type="password" required maxlength="256" autocomplete="current-password">
+              <p id="login-error" class="error" role="alert" hidden></p>
+              <button id="login-btn" class="btn primary" type="submit">Sign in</button>
+              <p id="register-hint" class="muted small" hidden>
+                No account yet? <button type="button" id="show-register" class="link">Create one with the class invite code</button>
+              </p>
+              <details id="demo-hint" class="demo-hint" hidden>
+                <summary>Demo accounts</summary>
+                <p>Development server only: <code>student1</code> … <code>student5</code>, password <code>demo123</code>.</p>
+              </details>
+            </form>
+
+            <form id="register-form" class="card" autocomplete="off" hidden>
+              <h2>2 · Create an account <span class="where where-dean">identified</span></h2>
+              <p class="muted">Your teacher or the project team gives out the invite code. Accounts only decide who may ask for a signature; they are never linked to your feedback.</p>
+              <label for="reg-id">Student ID</label>
+              <input id="reg-id" type="text" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_.\-]{3,32}" autocomplete="username">
+              <label for="reg-pw">Password (at least 8 characters)</label>
+              <input id="reg-pw" type="password" required minlength="8" maxlength="128" autocomplete="new-password">
+              <label for="reg-invite">Invite code</label>
+              <input id="reg-invite" type="password" required maxlength="128" autocomplete="off">
+              <p id="register-error" class="error" role="alert" hidden></p>
+              <div class="btn-row">
+                <button id="register-btn" class="btn primary" type="submit">Create account &amp; sign in</button>
+                <button id="back-to-login" class="btn ghost" type="button">Back to sign in</button>
+              </div>
+            </form>
+
+            <form id="write-form" class="card" hidden>
+              <h2>3 · Write your feedback</h2>
+              <p class="muted">Signed in as <strong id="who"></strong>. <button type="button" id="signout" class="link">Sign out</button></p>
+              <label for="feedback">Your feedback</label>
+              <textarea id="feedback" rows="6" maxlength="2000" required placeholder="What should the university improve?"></textarea>
+              <div class="field-row">
+                <span id="counter" class="muted">0 / 2000</span>
+                <label class="check"><input type="checkbox" id="slow"> Slow mode: pause at each step (for demos)</label>
+              </div>
+              <p id="write-error" class="error" role="alert" hidden></p>
+              <button id="send-btn" class="btn primary" type="submit">Blind, sign &amp; submit anonymously</button>
+              <p class="muted small">One submission per student. Your text is blinded <em>in this browser</em> before anything is sent to the dean.</p>
+            </form>
+
+            <div id="done-card" class="card success" hidden>
+              <h2>Submitted anonymously ✓</h2>
+              <p>Your feedback was accepted. Keep this receipt: you can find it on the bulletin board to confirm it was counted.</p>
+              <div class="fp-row"><code id="receipt" class="fingerprint"></code><button id="copy-receipt" class="btn small" type="button">Copy</button></div>
+              <details>
+                <summary>Show the exact anonymous request</summary>
+                <pre id="request-dump" class="dump"></pre>
+                <p class="muted small">No <code>Authorization</code> header, no cookies, no student ID. The server doesn't log IP addresses or timestamps for this request.</p>
+              </details>
+              <div class="btn-row"><button id="go-board" class="btn" type="button">Open the bulletin board</button></div>
+            </div>
+          </div>
+
+          <div class="card" id="process-card" data-tour="process">
+            <h2>What happens to your feedback</h2>
+            <p class="muted">Each line fills in live. Hover the underlined words for plain-English explanations.</p>
+            <ol id="process" class="process"></ol>
+            <p id="process-error" class="error" role="alert" hidden></p>
+            <div id="process-actions" class="btn-row" hidden></div>
+          </div>
+        </div>
+
+        <aside class="stack side" aria-label="Privacy comparison">
+          <div class="card sticky" id="privacy-card" data-tour="privacy">
+            <h2>Who sees what?</h2>
+            <div class="vs">
+              <div class="vs-col dean">
+                <h3>The dean sees</h3>
+                <dl>
+                  <dt>Who asked</dt><dd id="dean-id">(waiting)</dd>
+                  <dt>Blinded value m′</dt><dd id="dean-blinded" class="mono">(waiting)</dd>
+                  <dt>Your text</dt><dd class="never">never</dd>
+                </dl>
+              </div>
+              <div class="vs-col public">
+                <h3>The bulletin board shows</h3>
+                <dl>
+                  <dt>Text</dt><dd id="pub-text">(waiting)</dd>
+                  <dt>Signature s</dt><dd id="pub-sig" class="mono">(waiting)</dd>
+                  <dt>Who wrote it</dt><dd class="never">nobody knows</dd>
+                </dl>
+              </div>
+            </div>
+            <details>
+              <summary>Why can't the dean connect the two?</summary>
+              <p>
+                The <abbr class="tip" tabindex="0" data-tip="A random number only your browser knows. Multiplying by it hides the real value.">blinding factor</abbr>
+                <code>r</code> is random, so <code>m′</code> looks like random noise. For <em>every</em> signed request the dean logged and <em>every</em> published message, some value of <code>r</code> links them.
+                All pairings are equally plausible, so the log proves nothing. The project's tests check this property.
+              </p>
+            </details>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===================================================== BULLETIN BOARD -->
+    <section id="panel-board" class="panel" role="tabpanel" aria-labelledby="tab-board" hidden>
+      <div class="card">
+        <div class="board-head">
+          <div><h2>Bulletin board</h2><p class="muted">Every accepted answer, in random order and without timestamps, so arrival order can't be matched to signing logs.</p></div>
+          <button id="board-refresh" class="btn" type="button">Refresh</button>
+        </div>
+        <p id="board-count" class="badge"></p>
+        <p id="board-error" class="error" role="alert" hidden></p>
+        <ul id="board-list" class="board"></ul>
+      </div>
+      <div class="card">
+        <h2>Check your receipt</h2>
+        <p class="muted">Receipts saved on this device are matched against the board automatically. You can also paste one.</p>
+        <ul id="my-receipts" class="receipts"></ul>
+        <form id="receipt-form" class="inline-form">
+          <label for="receipt-input" class="sr-only">Receipt</label>
+          <input id="receipt-input" type="text" placeholder="paste a receipt" maxlength="64" autocomplete="off">
+          <button class="btn" type="submit">Check</button>
+        </form>
+        <p id="receipt-result" class="note" role="status" hidden></p>
+      </div>
+    </section>
+
+    <!-- ===================================================== DEAN CONSOLE -->
+    <section id="panel-dean" class="panel" role="tabpanel" aria-labelledby="tab-dean" hidden>
+      <div class="layout">
+        <div class="stack">
+          <form id="admin-form" class="card">
+            <h2>Dean console</h2>
+            <p class="muted">Admin token required. It is kept in memory only and discarded when you close the page.</p>
+            <label for="admin-token">Admin token</label>
+            <input id="admin-token" type="password" autocomplete="off" required>
+            <p id="admin-error" class="error" role="alert" hidden></p>
+            <button class="btn primary" type="submit">Load survey stats</button>
+          </form>
+
+          <div id="admin-out" class="card" hidden>
+            <h2>Turnout</h2>
+            <div class="stats">
+              <div><span id="st-issued" class="big">0</span><span class="muted">signatures issued</span></div>
+              <div><span id="st-accepted" class="big">0</span><span class="muted">anonymous submissions</span></div>
+            </div>
+            <p class="muted small">The gap is students who were signed but have not (or never will) submit. It says nothing about who wrote what.</p>
+            <h3>Signing keys</h3>
+            <ul id="key-list" class="keys"></ul>
+            <div class="btn-row"><button id="rotate-btn" class="btn danger" type="button">Rotate key</button></div>
+            <p class="muted small">Rotating revokes the current key. Signatures not yet submitted become unusable. Students who already received one still cannot vote again.</p>
+          </div>
+        </div>
+        <aside class="stack side">
+          <div class="card">
+            <h2>What the dean can and can't do</h2>
+            <ul class="plain">
+              <li><strong>Can:</strong> see who requested a signature and how many submissions arrived.</li>
+              <li><strong>Can:</strong> rotate or revoke keys, read the public bulletin board.</li>
+              <li><strong>Can't:</strong> read a message before signing it (it is blinded).</li>
+              <li><strong>Can't:</strong> link a published answer to a student.</li>
+              <li><strong>Can't:</strong> forge extra votes without the students' blinded requests.</li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">CS-3002 Information Security · Chaumian blind RSA signatures · all blinding happens in your browser</footer>
+
+  <div id="tour-layer" hidden></div>
+</body>
+</html>

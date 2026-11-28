@@ -1,0 +1,2 @@
+-r requirements.txt
+playwright>=1.40      # only for frontend_tests/ui_browser.py; then: playwright install chromium
