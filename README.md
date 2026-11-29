@@ -12,6 +12,8 @@ so the server can verify "a real student wrote this" but cannot tell *which* stu
     python -m unittest -v server.test_db       # SQLite layer, privacy, races, CLI   (20 tests)
     node --test frontend_tests/*.test.mjs      # JS crypto vs Python + live end-to-end (19 tests)
     python frontend_tests/ui_browser.py URL    # real browser (Playwright), see run_tests.sh (15 checks)
+    python -m unittest -v attacks.test_attacks # attack simulations must succeed on weak variants, fail on ours (4 tests)
+    python -m attacks.run_all                  # run the 10 attack simulations and write attacks/RESULTS.md
     python demo.py --bench                     # protocol walkthrough, attacks, timings
 
     BLINDSIG_DEV=1 python run.py               # Linux/Mac: app on http://127.0.0.1:5000
@@ -19,6 +21,8 @@ so the server can verify "a real student wrote this" but cannot tell *which* stu
     python cli_client.py student1 demo123 "Your feedback text"   # same flow from the command line
 
 Deploying: see **DEPLOY.md** (step by step, PythonAnywhere free tier).
+Design documents: **docs/architecture.md** (diagrams, data model) and **docs/threat-model.md** (threats, attack surface,
+residual risks, trade-offs). Attack evidence: **attacks/RESULTS.md**.
 
 ## Layout
 | Path | Purpose |
@@ -34,6 +38,8 @@ Deploying: see **DEPLOY.md** (step by step, PythonAnywhere free tier).
 | `static/js/blind.js` | browser-side blind RSA (BigInt + Web Crypto), byte-compatible with `blindsig.py` |
 | `static/js/flow.js` | the student protocol with no DOM code: blind, sign, unblind, submit, resume |
 | `frontend_tests/` | cross-language vectors, Node tests, real-browser test |
+| `attacks/` | ten attack simulations: each runs against a weakened stand-in, then against our code |
+| `docs/` | architecture and threat-model documents (Mermaid diagrams render on GitHub) |
 | `demo.py`, `cli_client.py` | protocol walkthrough with attack simulations; scripted student client |
 
 ## Storage design
