@@ -4,7 +4,7 @@ set -e
 cd "$(dirname "$0")"
 
 echo "== Python: crypto core + API =="
-python3 -m unittest test_blindsig server.test_api server.test_db
+python3 -m unittest test_blindsig server.test_api server.test_db attacks.test_attacks
 
 echo; echo "== JavaScript: crypto vs Python vectors + live end-to-end =="
 python3 frontend_tests/make_vectors.py
